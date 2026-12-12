@@ -1,9 +1,6 @@
 name: Upstream compatibility
 
 on:
-  schedule:
-    # Mon 09:00 JST.
-    - cron: "0 0 * * 1"
   workflow_dispatch:
     inputs:
       module-refs:
