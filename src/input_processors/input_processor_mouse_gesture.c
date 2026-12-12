@@ -24,6 +24,9 @@
 #include <zmk/behavior_queue.h>
 #include <drivers/behavior.h>
 #include <zmk/events/mouse_gesture_state_changed.h>
+#if IS_ENABLED(CONFIG_RGBLED_WIDGET_API)
+#include <zmk_rgbled_widget/widget.h>
+#endif
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -259,18 +262,50 @@ static void state_action_work_cb(struct k_work *work) {
         const struct input_processor_mouse_gesture_config *config = dev->config;
         struct input_processor_mouse_gesture_data *data = dev->data;
         const struct gesture_pattern *pattern = NULL;
+#if IS_ENABLED(CONFIG_RGBLED_WIDGET_API)
+        bool show_accepting_color = false;
+        bool restore_layer_color = false;
+#endif
         if (k_mutex_lock(&data->lock, K_FOREVER) == 0) {
             bool old_state = data->is_active;
             bool new_state = config->always_active ? true : s_msg.activate;
             data->is_active = new_state;
             if (old_state && !new_state) { // Deactivated
                 pattern = match_gesture_pattern_locked(dev, true);
+#if IS_ENABLED(CONFIG_RGBLED_WIDGET_API)
+                restore_layer_color = !config->always_active;
+#endif
             } else if (!old_state && new_state) { // activated
                 clear_gesture_data_locked(data);
+#if IS_ENABLED(CONFIG_RGBLED_WIDGET_API)
+                show_accepting_color = !config->always_active;
+#endif
             }
             k_mutex_unlock(&data->lock);
         }
+
+#if IS_ENABLED(CONFIG_RGBLED_WIDGET_API)
+        if (show_accepting_color) {
+            int ret = zmk_rgbled_widget_set_color(
+                (enum zmk_rgbled_widget_color)CONFIG_ZMK_MOUSE_GESTURE_ACCEPTING_COLOR,
+                ZMK_RGBLED_WIDGET_DURATION_FOREVER);
+            if (ret < 0) {
+                LOG_ERR("Failed to show mouse gesture accepting color: %d", ret);
+            }
+        }
+
         execute_gesture(pattern);
+
+        if (restore_layer_color) {
+            int ret = zmk_rgbled_widget_set_color(
+                ZMK_RGBLED_WIDGET_USE_LAYER_COLOR, ZMK_RGBLED_WIDGET_DURATION_FOREVER);
+            if (ret < 0) {
+                LOG_ERR("Failed to restore layer color after mouse gesture: %d", ret);
+            }
+        }
+#else
+        execute_gesture(pattern);
+#endif
     }
 
     if (k_msgq_num_used_get(&state_action_msgq) > 0) {
@@ -282,6 +317,14 @@ static void execute_gesture(const struct gesture_pattern *pattern) {
     if (!pattern || pattern->bindings_len == 0) {
         return;
     }
+
+#if IS_ENABLED(CONFIG_RGBLED_WIDGET_API)
+    int ret = zmk_rgbled_widget_blink_color(
+        (enum zmk_rgbled_widget_color)CONFIG_ZMK_MOUSE_GESTURE_MATCH_COLOR, 2);
+    if (ret < 0) {
+        LOG_ERR("Failed to indicate matched mouse gesture: %d", ret);
+    }
+#endif
 
     struct zmk_behavior_binding_event event = {
         .position = INT32_MAX,

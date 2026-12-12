@@ -9,5 +9,23 @@ config ZMK_MOUSE_GESTURE
 	  Enable mouse gesture support for ZMK.
 	  This allows converting sequences of mouse movements into key presses.
 
+config ZMK_MOUSE_GESTURE_ACCEPTING_COLOR
+	int "RGB LED color while accepting a mouse gesture"
+	range 0 7
+	default 3
+	depends on ZMK_MOUSE_GESTURE && RGBLED_WIDGET
+	help
+	  Color index for the LED while a regular mouse gesture processor is active.
+	  Values: 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white.
+
+config ZMK_MOUSE_GESTURE_MATCH_COLOR
+	int "RGB LED color when a mouse gesture matches"
+	range 0 7
+	default 2
+	depends on ZMK_MOUSE_GESTURE && RGBLED_WIDGET
+	help
+	  Color index for the LED blink when a mouse gesture matches.
+	  Values: 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white.
+
 config INPUT_THREAD_STACK_SIZE
 	default 2048 if ZMK_MOUSE_GESTURE

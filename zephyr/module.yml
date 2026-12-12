@@ -1,5 +1,7 @@
 name: zmk-mouse-gesture
 build:
+  depends:
+    - zmk-rgbled-widget
   cmake: .
   kconfig: Kconfig
   settings:

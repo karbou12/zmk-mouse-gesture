@@ -29,6 +29,9 @@ manifest:
     path: config
 ```
 
+The module declares a build dependency on `zmk-rgbled-widget`; include that module in your West
+manifest to build this module.
+
 ## Usage
 
 ### 1. Check input thread stack size
@@ -128,6 +131,19 @@ Define the gesture patterns in `&zip_mouse_gesture` and add it to the input proc
 - `gesture-cooldown-ms` (default: 500): Time in milliseconds to stop processing for next gesture after the execution of a gesture. This is useful to prevent unexpected double gestures.
 
 Neither the number of patterns, their length, nor the number of bindings per pattern is capped. Each processor sizes its gesture trie from its own devicetree children.
+
+### RGBLED feedback
+
+When `zmk-rgbled-widget` is enabled, starting a regular gesture-acceptance period shows the
+configured acceptance color. Each matched gesture flashes the configured match color twice, then
+restores the acceptance color. Ending acceptance returns the LED to the current layer color (or
+black when layer colors are disabled). With `always-active`, no acceptance color is shown; matched
+gestures still flash twice and return to the current layer color.
+
+Configure the colors with `CONFIG_ZMK_MOUSE_GESTURE_ACCEPTING_COLOR` (default: `3`, yellow) and
+`CONFIG_ZMK_MOUSE_GESTURE_MATCH_COLOR` (default: `2`, green). Both accept color indices from `0` to
+`7`: black, red, green, yellow, blue, magenta, cyan, and white. These options are available when
+`RGBLED_WIDGET` is enabled.
 
 ### 5. Perform the gesture
 
